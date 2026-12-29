@@ -8,6 +8,7 @@ import '../css/niceadmin.css';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
+import DashboardHome from './Application/Dashboard-page/DashboardHome';
 import Test from './Application/Test-page/Test';
 
 function PlaceholderSection({ title, description }) {
@@ -93,32 +94,10 @@ function App() {
             case 'Dashboard':
             default:
                 return (
-                    <div className="row g-3">
-                        <div className="col-12 col-md-4">
-                            <div className="na-card p-3">
-                                <div className="small text-muted">Total Soal</div>
-                                <div className="fs-4 fw-bold" style={{ color: '#012970' }}>
-                                    0
-                                </div>
-                            </div>
-                        </div>
-                        <div className="col-12 col-md-4">
-                            <div className="na-card p-3">
-                                <div className="small text-muted">Percobaan Tes</div>
-                                <div className="fs-4 fw-bold" style={{ color: '#012970' }}>
-                                    0
-                                </div>
-                            </div>
-                        </div>
-                        <div className="col-12 col-md-4">
-                            <div className="na-card p-3">
-                                <div className="small text-muted">Rata-rata Skor</div>
-                                <div className="fs-4 fw-bold" style={{ color: '#012970' }}>
-                                    -
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <DashboardHome
+                        onNavigate={handleSelectMenu}
+                        onStartTest={() => handleSelectMenu('Kerjakan Test')}
+                    />
                 );
         }
     };

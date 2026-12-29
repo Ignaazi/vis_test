@@ -9,6 +9,34 @@ function getInitials(name = '') {
         .join('');
 }
 
+function RuleIconBox({ item }) {
+    const [svgMissing, setSvgMissing] = useState(false);
+
+    return (
+        <div
+            className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 p-2"
+            style={{
+                width: '48px',
+                height: '48px',
+                backgroundColor: '#f1f5f9',
+                border: '1px solid #e2e8f0',
+                color: '#475569',
+            }}
+        >
+            {!svgMissing ? (
+                <img
+                    src={item.svgSrc}
+                    alt={item.title}
+                    onError={() => setSvgMissing(true)}
+                    className="w-100 h-100 object-fit-contain"
+                />
+            ) : (
+                <i className={`bi ${item.fallbackIcon} fs-4`} />
+            )}
+        </div>
+    );
+}
+
 function FieldAlert({ message, onClose }) {
     if (!message) return null;
 
@@ -202,32 +230,22 @@ export default function TestHome({
 
     const ruleItems = [
         {
-            icon: 'bi-zoom-in',
-            bg: '#e0f2fe',
-            color: '#0369a1',
-            title: 'Cek Foto 2D & 3D',
-            desc: `Ada ${questionsCount} soal (${totalPoints} poin). Perbesar foto 2D, lihat tanda defect, lalu putar atau reset 3D kalau perlu.`,
+            svgSrc: '/image/ceksoal.svg',
+            fallbackIcon: 'bi-zoom-in',
+            title: 'Analisa Foto Defect',
+            desc: 'Ada 50 soal (2 Point). Kerjakan soal sesuai pemahaman defact analyst AOI dan sesuai dengan IPC 610',
         },
         {
-            icon: 'bi-check2-square',
-            bg: '#dcfce7',
-            color: '#15803d',
-            title: 'Pilih OK, NG, atau PASS',
-            desc: 'Samakan pilihan kamu dengan kondisi barang di layar supaya hasil cek tetap akurat.',
+            svgSrc: '/image/judgement.svg',
+            fallbackIcon: 'bi-check2-square',
+            title: 'Judgement OK atau NG',
+            desc: 'Pilih 2 opsi OK atau NG sesuai dengan defect yang muncul pada soal.',
         },
         {
-            icon: 'bi-grid-3x3-gap',
-            bg: '#fef3c7',
-            color: '#b45309',
-            title: 'Isi Semua Nomor',
-            desc: 'Pastikan semua nomor di grid sudah dijawab sebelum kirim tes.',
-        },
-        {
-            icon: 'bi-shield-check',
-            bg: '#ede9fe',
-            color: '#6d28d9',
-            title: 'Data Latihan Tersimpan',
-            desc: 'Data yang diinput dipakai untuk keperluan sesi latihan ini.',
+            svgSrc: '/image/cekseluruhsoal.svg',
+            fallbackIcon: 'bi-grid-3x3-gap',
+            title: 'Isi seluruh soal',
+            desc: 'Pastikan semua nomor sudah dijawab sebelum kirim tes.',
         },
     ];
 
@@ -293,29 +311,19 @@ export default function TestHome({
                     >
                         <div>
                             <h4 className="fw-bold mb-3" style={{ color: '#0f172a', lineHeight: 1.25 }}>
-                                Surat Aturan Tes
+                                Cara Mengerjakan Test
                             </h4>
 
                             <p className="mb-4" style={{ color: '#0f172a', fontSize: '1rem', lineHeight: 1.7 }}>
                                 Silakan periksa setiap soal dengan teliti sebelum memulai tes dan
-                                pastikan seluruh penilaian sudah sesuai sebelum dikirim.
+                                pastikan seluruh soal sudah terjawab semua
                             </p>
 
                             <div className="row g-4 mb-4">
                                 {ruleItems.map((item) => (
                                     <div key={item.title} className="col-12 col-sm-6">
                                         <div className="d-flex align-items-start gap-3">
-                                            <div
-                                                className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                                style={{
-                                                    width: '48px',
-                                                    height: '48px',
-                                                    backgroundColor: item.bg,
-                                                    color: item.color,
-                                                }}
-                                            >
-                                                <i className={`bi ${item.icon} fs-4`} />
-                                            </div>
+                                            <RuleIconBox item={item} />
                                             <div className="min-w-0">
                                                 <div
                                                     className="fw-bold mb-1"
