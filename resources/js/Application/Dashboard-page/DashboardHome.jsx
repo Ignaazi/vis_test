@@ -1,25 +1,26 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import ApexCharts from 'apexcharts';
+import DashboardHomeTable, { DEFAULT_HISTORY } from './DashboardHomeTable';
 
 const THEME_FONT = 'inherit';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const TARGET_SCORE = 80;
+const CHART_HEIGHT = 260;
 
-const BAR_COLORS = [
-    '#012970',
-    '#0b3c91',
-    '#144fb0',
-    '#1d63cf',
-    '#2577e8',
-    '#1e88e5',
-    '#0ea5e9',
-    '#06b6d4',
-    '#14b8a6',
-    '#10b981',
-    '#2563eb',
-    '#012970',
-];
+// Gradasi OK (>= 80): biru tua -> biru muda -> biru stabilo
+const OK_GRADIENT = {
+    from: '#012970',
+    mid: '#38bdf8',
+    to: '#22d3ee',
+};
+
+// Gradasi belum capai target (< 80): merah dominan + aksen kuning
+const BELOW_TARGET_GRADIENT = {
+    from: '#b91c1c',
+    mid: '#ef4444',
+    to: '#facc15',
+};
 
 const RAINBOW_COLORS = [
     '#ef4444', // Jan - Merah
@@ -36,21 +37,6 @@ const RAINBOW_COLORS = [
     '#ec4899', // Des - Pink
 ];
 
-const DEFAULT_HISTORY = [
-    { id: 1, nik: '24096065', nama: 'Rizky Pratama', nilai: 96, status: 'PASSED', date: '2026-12-29' },
-    { id: 2, nik: '24096112', nama: 'Nadia Putri', nilai: 90, status: 'PASSED', date: '2026-12-29' },
-    { id: 3, nik: '24096188', nama: 'Bima Saputra', nilai: 72, status: 'REVISION', date: '2026-12-28' },
-    { id: 4, nik: '24096204', nama: 'Siti Rahmawati', nilai: 88, status: 'PASSED', date: '2026-12-27' },
-    { id: 5, nik: '24096255', nama: 'Dimas Nugroho', nilai: 76, status: 'REVISION', date: '2026-12-26' },
-    { id: 6, nik: '24096281', nama: 'Fajar Hidayat', nilai: 94, status: 'PASSED', date: '2026-12-25' },
-    { id: 7, nik: '24096309', nama: 'Aulia Zahra', nilai: 84, status: 'PASSED', date: '2026-12-24' },
-    { id: 8, nik: '24096342', nama: 'Hendra Wijaya', nilai: 68, status: 'REVISION', date: '2026-12-23' },
-    { id: 9, nik: '24096377', nama: 'Dewi Lestari', nilai: 92, status: 'PASSED', date: '2026-12-22' },
-    { id: 10, nik: '24096401', nama: 'Agus Setiawan', nilai: 79, status: 'REVISION', date: '2026-12-21' },
-    { id: 11, nik: '24096438', nama: 'Putri Maharani', nilai: 97, status: 'PASSED', date: '2026-12-20' },
-    { id: 12, nik: '24096490', nama: 'Yusuf Maulana', nilai: 86, status: 'PASSED', date: '2026-12-19' },
-];
-
 const DEFAULT_STATS = {
     totalTests: 128,
     passedCount: 109,
@@ -61,7 +47,7 @@ const DEFAULT_STATS = {
     history: DEFAULT_HISTORY,
 };
 
-function ApexChartBox({ options, height = 340 }) {
+function ApexChartBox({ options, height = CHART_HEIGHT }) {
     const containerRef = useRef(null);
 
     useEffect(() => {
@@ -88,47 +74,12 @@ function ApexChartBox({ options, height = 340 }) {
     );
 }
 
-function SortArrows({ active, direction }) {
-    return (
-        <span
-            className="d-inline-flex flex-column ms-2"
-            style={{ lineHeight: 0.65, fontSize: '0.62rem', color: '#94a3b8' }}
-        >
-            <i
-                className="bi bi-caret-up-fill"
-                style={{ color: active && direction === 'asc' ? '#012970' : '#cbd5e1' }}
-            />
-            <i
-                className="bi bi-caret-down-fill"
-                style={{ color: active && direction === 'desc' ? '#012970' : '#cbd5e1' }}
-            />
-        </span>
-    );
-}
-
 export default function DashboardHome({
     stats = DEFAULT_STATS,
     onNavigate,
     onStartTest,
 }) {
     const data = { ...DEFAULT_STATS, ...stats };
-    const initialHistory = useMemo(
-        () => (Array.isArray(data.history) ? data.history : DEFAULT_HISTORY),
-        [data.history]
-    );
-
-    const [rows, setRows] = useState(initialHistory);
-    const [search, setSearch] = useState('');
-    const [pageSize, setPageSize] = useState(10);
-    const [page, setPage] = useState(1);
-    const [sortKey, setSortKey] = useState('id');
-    const [sortDir, setSortDir] = useState('asc');
-
-    useEffect(() => {
-        setRows(initialHistory);
-        setPage(1);
-    }, [initialHistory]);
-
     const passRate =
         data.totalTests > 0 ? Math.round((data.passedCount / data.totalTests) * 100) : 0;
 
@@ -175,21 +126,30 @@ export default function DashboardHome({
         },
     ];
 
-    const monthlyChartOptions = useMemo(
-        () => ({
+    const monthlyChartOptions = useMemo(() => {
+        const scores = data.monthlyAvgScores || [];
+        const barColors = scores.map((val) =>
+            Number(val) >= TARGET_SCORE ? OK_GRADIENT.from : BELOW_TARGET_GRADIENT.from
+        );
+        const gradientToColors = scores.map((val) =>
+            Number(val) >= TARGET_SCORE ? OK_GRADIENT.to : BELOW_TARGET_GRADIENT.to
+        );
+
+        return {
             series: [
                 {
                     name: 'Rata-rata Nilai',
-                    data: data.monthlyAvgScores,
+                    data: scores,
                 },
             ],
             chart: {
                 type: 'bar',
-                height: 340,
+                height: CHART_HEIGHT,
                 fontFamily: THEME_FONT,
                 toolbar: { show: false },
+                parentHeightOffset: 0,
             },
-            colors: BAR_COLORS,
+            colors: barColors,
             plotOptions: {
                 bar: {
                     horizontal: false,
@@ -250,30 +210,43 @@ export default function DashboardHome({
             grid: {
                 borderColor: '#e2e8f0',
                 strokeDashArray: 4,
+                padding: { top: 0, right: 8, bottom: 0, left: 4 },
             },
             legend: {
                 show: false,
             },
             fill: {
-                opacity: 1,
+                type: 'gradient',
+                gradient: {
+                    shade: 'light',
+                    type: 'vertical',
+                    shadeIntensity: 0.45,
+                    gradientToColors,
+                    inverseColors: false,
+                    opacityFrom: 1,
+                    opacityTo: 0.96,
+                    colorStops: [],
+                    stops: [0, 55, 100],
+                },
             },
             tooltip: {
                 theme: 'light',
                 y: {
-                    formatter: (val) => `${val}`,
+                    formatter: (val) =>
+                        `${val} (${Number(val) >= TARGET_SCORE ? 'Target OK' : 'Di bawah 80'})`,
                 },
             },
-        }),
-        [data.monthlyAvgScores]
-    );
+        };
+    }, [data.monthlyAvgScores]);
 
     const employeePieOptions = useMemo(
         () => ({
             series: data.monthlyEmployees,
             chart: {
                 type: 'pie',
-                height: 340,
+                height: CHART_HEIGHT,
                 fontFamily: THEME_FONT,
+                parentHeightOffset: 0,
             },
             labels: MONTHS,
             colors: RAINBOW_COLORS,
@@ -291,8 +264,9 @@ export default function DashboardHome({
                 },
             },
             legend: {
-                position: 'bottom',
-                fontSize: '12px',
+                position: 'right',
+                fontSize: '11px',
+                itemMargin: { horizontal: 4, vertical: 1 },
                 labels: { colors: '#0f172a' },
             },
             tooltip: {
@@ -305,59 +279,10 @@ export default function DashboardHome({
         [data.monthlyEmployees]
     );
 
-    const filteredAndSorted = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        const filtered = q
-            ? rows.filter((r) =>
-                  [r.id, r.nik, r.nama, r.nilai, r.status, r.date]
-                      .some((v) => String(v ?? '').toLowerCase().includes(q))
-              )
-            : rows;
-
-        return [...filtered].sort((a, b) => {
-            const av = a[sortKey];
-            const bv = b[sortKey];
-            if (typeof av === 'number' && typeof bv === 'number') {
-                return sortDir === 'asc' ? av - bv : bv - av;
-            }
-            const cmp = String(av ?? '').localeCompare(String(bv ?? ''), 'id', { numeric: true });
-            return sortDir === 'asc' ? cmp : -cmp;
-        });
-    }, [rows, search, sortKey, sortDir]);
-
-    const totalEntries = filteredAndSorted.length;
-    const totalPages = Math.max(1, Math.ceil(totalEntries / pageSize));
-    const currentPage = Math.min(page, totalPages);
-    const startIdx = (currentPage - 1) * pageSize;
-    const pagedRows = filteredAndSorted.slice(startIdx, startIdx + pageSize);
-
-    const handleSort = (key) => {
-        if (sortKey === key) {
-            setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortKey(key);
-            setSortDir('asc');
-        }
-        setPage(1);
-    };
-
-    const handleDeleteRow = (id) => {
-        setRows((prev) => prev.filter((item) => item.id !== id));
-    };
-
-    const columns = [
-        { key: 'id', label: 'id' },
-        { key: 'nik', label: 'nik' },
-        { key: 'nama', label: 'nama' },
-        { key: 'nilai', label: 'nilai' },
-        { key: 'status', label: 'status' },
-        { key: 'date', label: 'date' },
-    ];
-
     return (
         <div style={{ fontFamily: THEME_FONT, color: '#0f172a' }}>
             {/* 4 Kartu KPI */}
-            <div className="row g-3 mb-3">
+            <div className="row g-2 mb-2">
                 {cards.map((card) => (
                     <div key={card.title} className="col-12 col-sm-6 col-xl-3">
                         <div
@@ -375,20 +300,20 @@ export default function DashboardHome({
                                 backgroundColor: card.color,
                                 boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                                 cursor: 'pointer',
-                                minHeight: '150px',
+                                minHeight: '132px',
                             }}
                         >
-                            <div className="p-4 pb-3 d-flex justify-content-between align-items-center gap-3">
+                            <div className="px-4 pt-3 pb-2 d-flex justify-content-between align-items-center gap-3">
                                 <div className="min-w-0">
                                     <div
                                         className="fw-semibold mb-1"
-                                        style={{ fontSize: '0.9rem', opacity: 0.96 }}
+                                        style={{ fontSize: '0.88rem', opacity: 0.96 }}
                                     >
                                         {card.title}
                                     </div>
                                     <div
                                         className="fw-bold"
-                                        style={{ fontSize: '1.9rem', lineHeight: 1.1 }}
+                                        style={{ fontSize: '1.8rem', lineHeight: 1.1 }}
                                     >
                                         {card.value}
                                     </div>
@@ -396,7 +321,7 @@ export default function DashboardHome({
 
                                 <i
                                     className={`bi ${card.icon} flex-shrink-0`}
-                                    style={{ fontSize: '2.25rem', opacity: 0.72 }}
+                                    style={{ fontSize: '2.1rem', opacity: 0.72 }}
                                 />
                             </div>
 
@@ -404,7 +329,7 @@ export default function DashboardHome({
                                 className="mx-4 py-2 d-flex justify-content-between align-items-center"
                                 style={{
                                     borderTop: '1px solid rgba(255, 255, 255, 0.28)',
-                                    fontSize: '0.86rem',
+                                    fontSize: '0.84rem',
                                 }}
                             >
                                 <span className="fw-medium">{card.actionLabel}</span>
@@ -415,274 +340,80 @@ export default function DashboardHome({
                 ))}
             </div>
 
-            {/* Grid 2 Chart: Kiri Bar Gradasi Biru-Teal + Target Oren Solid, Kanan Pie Chart Rainbow */}
-            <div className="row g-3 mb-3">
+            {/* Grid 2 Chart: lebih ringkas atas-bawah */}
+            <div className="row g-2 mb-2">
                 <div className="col-12 col-lg-7">
                     <div
-                        className="h-100 rounded-3 bg-white p-4"
+                        className="h-100 rounded-3 bg-white p-3"
                         style={{
                             border: '1px solid #e2e8f0',
                             boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
                         }}
                     >
-                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                             <div>
-                                <h5 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
+                                <h6 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
                                     Rata-rata Nilai
-                                </h5>
+                                </h6>
                                 <small className="text-secondary">
                                     Perbandingan nilai rata-rata karyawan
                                 </small>
                             </div>
+
+                            <div className="d-flex align-items-center gap-3" style={{ fontSize: '0.76rem' }}>
+                                <span className="d-inline-flex align-items-center gap-1 text-secondary">
+                                    <span
+                                        className="rounded-1 d-inline-block"
+                                        style={{
+                                            width: '12px',
+                                            height: '12px',
+                                            background: 'linear-gradient(180deg, #012970 0%, #38bdf8 55%, #22d3ee 100%)',
+                                        }}
+                                    />
+                                    &ge; 80 (OK)
+                                </span>
+                                <span className="d-inline-flex align-items-center gap-1 text-secondary">
+                                    <span
+                                        className="rounded-1 d-inline-block"
+                                        style={{
+                                            width: '12px',
+                                            height: '12px',
+                                            background: 'linear-gradient(180deg, #b91c1c 0%, #ef4444 65%, #facc15 100%)',
+                                        }}
+                                    />
+                                    &lt; 80 (Target)
+                                </span>
+                            </div>
                         </div>
 
-                        <ApexChartBox options={monthlyChartOptions} height={340} />
+                        <ApexChartBox options={monthlyChartOptions} height={CHART_HEIGHT} />
                     </div>
                 </div>
 
                 <div className="col-12 col-lg-5">
                     <div
-                        className="h-100 rounded-3 bg-white p-4"
+                        className="h-100 rounded-3 bg-white p-3"
                         style={{
                             border: '1px solid #e2e8f0',
                             boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
                         }}
                     >
-                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                            <div>
-                                <h5 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
-                                    Persentase penyelesaian
-                                </h5>
-                                <small className="text-secondary">
-                                    Total karyawan yang mengerjakan
-                                </small>
-                            </div>
+                        <div className="mb-2">
+                            <h6 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
+                                Persentase penyelesaian
+                            </h6>
+                            <small className="text-secondary">
+                                Total karyawan yang mengerjakan
+                            </small>
                         </div>
 
-                        <ApexChartBox options={employeePieOptions} height={340} />
+                        <ApexChartBox options={employeePieOptions} height={CHART_HEIGHT} />
                     </div>
                 </div>
             </div>
 
             {/* SB Admin Pro Extended DataTables */}
-            <div
-                className="rounded-3 bg-white overflow-hidden"
-                style={{
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
-                }}
-            >
-                <div
-                    className="px-4 py-3 fw-semibold"
-                    style={{
-                        color: '#012970',
-                        borderBottom: '1px solid #e2e8f0',
-                        fontSize: '1rem',
-                    }}
-                >
-                    History Test Karyawan
-                </div>
-
-                <div className="p-4">
-                    {/* Controls: entries per page & search */}
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-                        <div className="d-flex align-items-center gap-2 text-secondary" style={{ fontSize: '0.9rem' }}>
-                            <select
-                                className="form-select form-select-sm"
-                                style={{ width: '76px', borderColor: '#cbd5e1' }}
-                                value={pageSize}
-                                onChange={(e) => {
-                                    setPageSize(Number(e.target.value));
-                                    setPage(1);
-                                }}
-                                aria-label="Entries per page"
-                            >
-                                <option value={5}>5</option>
-                                <option value={10}>10</option>
-                                <option value={25}>25</option>
-                                <option value={50}>50</option>
-                            </select>
-                            <span>entries per page</span>
-                        </div>
-
-                        <div style={{ width: '220px', maxWidth: '100%' }}>
-                            <input
-                                type="search"
-                                className="form-control form-control-sm"
-                                placeholder="Search..."
-                                value={search}
-                                onChange={(e) => {
-                                    setSearch(e.target.value);
-                                    setPage(1);
-                                }}
-                                style={{ borderColor: '#cbd5e1' }}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Table */}
-                    <div className="table-responsive">
-                        <table
-                            className="table mb-0 align-middle"
-                            style={{
-                                border: '1px solid #e2e8f0',
-                                fontSize: '0.9rem',
-                                color: '#334155',
-                            }}
-                        >
-                            <thead>
-                                <tr style={{ backgroundColor: '#ffffff', borderBottom: '2px solid #cbd5e1' }}>
-                                    {columns.map((col) => (
-                                        <th
-                                            key={col.key}
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={() => handleSort(col.key)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                    e.preventDefault();
-                                                    handleSort(col.key);
-                                                }
-                                            }}
-                                            className="py-3 px-3 fw-semibold user-select-none"
-                                            style={{
-                                                borderRight: '1px solid #e2e8f0',
-                                                color: '#1e293b',
-                                                cursor: 'pointer',
-                                                whiteSpace: 'nowrap',
-                                            }}
-                                        >
-                                            <span className="d-inline-flex align-items-center">
-                                                {col.label}
-                                                <SortArrows active={sortKey === col.key} direction={sortDir} />
-                                            </span>
-                                        </th>
-                                    ))}
-                                    <th
-                                        className="py-3 px-3 fw-semibold text-nowrap"
-                                        style={{ color: '#1e293b', width: '110px' }}
-                                    >
-                                        actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {pagedRows.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={7} className="text-center py-4 text-secondary">
-                                            Tidak ada data yang cocok.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    pagedRows.map((row) => {
-                                        const isPassed = String(row.status).toUpperCase() === 'PASSED';
-                                        return (
-                                            <tr
-                                                key={row.id}
-                                                style={{ borderBottom: '1px solid #e2e8f0' }}
-                                            >
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    {row.id}
-                                                </td>
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    {row.nik}
-                                                </td>
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    {row.nama}
-                                                </td>
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    {row.nilai}
-                                                </td>
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    <span
-                                                        className="badge rounded-pill px-2 py-1"
-                                                        style={{
-                                                            backgroundColor: isPassed ? '#2563eb' : '#f59e0b',
-                                                            color: '#ffffff',
-                                                            fontSize: '0.75rem',
-                                                            fontWeight: 600,
-                                                        }}
-                                                    >
-                                                        {isPassed ? 'PASSED' : 'REVISION'}
-                                                    </span>
-                                                </td>
-                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
-                                                    {row.date}
-                                                </td>
-                                                <td className="py-3 px-3">
-                                                    <div className="d-flex align-items-center gap-3 text-secondary">
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-link p-0 text-secondary"
-                                                            title="Detail"
-                                                            onClick={() => onNavigate?.('History Test')}
-                                                        >
-                                                            <i className="bi bi-three-dots-vertical" />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-link p-0 text-secondary"
-                                                            title="Hapus"
-                                                            onClick={() => handleDeleteRow(row.id)}
-                                                        >
-                                                            <i className="bi bi-trash" />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {/* Footer: Showing X to Y of Z entries + Pagination */}
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
-                        <div className="text-secondary" style={{ fontSize: '0.9rem' }}>
-                            Showing {totalEntries === 0 ? 0 : startIdx + 1} to{' '}
-                            {Math.min(startIdx + pageSize, totalEntries)} of {totalEntries} entries
-                        </div>
-
-                        <nav aria-label="Pagination">
-                            <ul className="pagination pagination-sm mb-0">
-                                <li className={`page-item ${currentPage <= 1 ? 'disabled' : ''}`}>
-                                    <button
-                                        type="button"
-                                        className="page-link"
-                                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                    >
-                                        &lsaquo;
-                                    </button>
-                                </li>
-                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-                                    <li
-                                        key={num}
-                                        className={`page-item ${num === currentPage ? 'active' : ''}`}
-                                    >
-                                        <button
-                                            type="button"
-                                            className="page-link"
-                                            onClick={() => setPage(num)}
-                                        >
-                                            {num}
-                                        </button>
-                                    </li>
-                                ))}
-                                <li className={`page-item ${currentPage >= totalPages ? 'disabled' : ''}`}>
-                                    <button
-                                        type="button"
-                                        className="page-link"
-                                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                                    >
-                                        &rsaquo;
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
-                </div>
-            </div>
+            <DashboardHomeTable history={data.history} onNavigate={onNavigate} />
         </div>
     );
 }

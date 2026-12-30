@@ -17,13 +17,50 @@ export default function Navbar({
         }
     };
 
+    const brandSlotWidth = isCompact ? '108px' : '260px';
+
     return (
-        <header className="na-header">
-            {/* Kiri: Hamburger 3-garis animasi + hover peek + Logo Gambar */}
-            <div className="d-flex align-items-center gap-3">
+        <header
+            className="na-header d-flex align-items-center justify-content-between pe-3 pe-lg-4"
+            style={{ minHeight: '72px' }}
+        >
+            {/* Kiri: Slot brand selebar sidebar + Hamburger tepat setelah sidebar */}
+            <div className="d-flex align-items-center min-w-0">
+                <div
+                    className="d-flex align-items-center justify-content-center px-3 flex-shrink-0"
+                    style={{
+                        width: brandSlotWidth,
+                        transition: 'width 0.25s ease',
+                        overflow: 'visible',
+                    }}
+                >
+                    <a
+                        href="#dashboard"
+                        className="na-logo d-inline-flex align-items-center text-decoration-none flex-shrink-0"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            onSelectMenu?.('Dashboard');
+                        }}
+                    >
+                        <img
+                            src={logoUrl}
+                            alt="Logo"
+                            className="na-logo-img"
+                            style={{
+                                height: '48px',
+                                width: 'auto',
+                                maxWidth: 'none',
+                                objectFit: 'contain',
+                                flexShrink: 0,
+                            }}
+                        />
+                    </a>
+                </div>
+
+                {/* Hamburger tepat setelah sidebar (di atas area konten / Dashboard) */}
                 <button
                     type="button"
-                    className={`na-hamburger-box ${isCompact ? 'is-compact' : ''}`}
+                    className={`na-hamburger-box ms-2 ms-lg-3 flex-shrink-0 ${isCompact ? 'is-compact' : ''}`}
                     onClick={onToggleSidebar}
                     onMouseEnter={() => handleHover(true)}
                     onMouseLeave={() => handleHover(false)}
@@ -36,25 +73,10 @@ export default function Navbar({
                         <span className="na-burger-line" />
                     </span>
                 </button>
-
-                <a
-                    href="#dashboard"
-                    className="na-logo"
-                    onClick={(e) => {
-                        e.preventDefault();
-                        onSelectMenu?.('Dashboard');
-                    }}
-                >
-                    <img
-                        src={logoUrl}
-                        alt="Logo"
-                        className="na-logo-img"
-                    />
-                </a>
             </div>
 
-            {/* Kanan: Hanya Profil + Dropdown (My Profile & Logout) */}
-            <div className="dropdown">
+            {/* Kanan: Profil + Dropdown */}
+            <div className="dropdown flex-shrink-0">
                 <button
                     type="button"
                     className="na-profile-trigger dropdown-toggle"
