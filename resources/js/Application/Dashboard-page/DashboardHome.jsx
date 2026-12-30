@@ -3,15 +3,37 @@ import ApexCharts from 'apexcharts';
 
 const THEME_FONT = 'inherit';
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const TARGET_SCORE = 80;
+
 const BAR_COLORS = [
-    '#008FFB',
-    '#00E396',
-    '#FEB019',
-    '#FF4560',
-    '#775DD0',
-    '#546E7A',
-    '#26a69a',
-    '#3F51B5',
+    '#012970',
+    '#0b3c91',
+    '#144fb0',
+    '#1d63cf',
+    '#2577e8',
+    '#1e88e5',
+    '#0ea5e9',
+    '#06b6d4',
+    '#14b8a6',
+    '#10b981',
+    '#2563eb',
+    '#012970',
+];
+
+const RAINBOW_COLORS = [
+    '#ef4444', // Jan - Merah
+    '#f97316', // Feb - Oranye
+    '#f59e0b', // Mar - Amber
+    '#eab308', // Apr - Kuning
+    '#84cc16', // Mei - Lime
+    '#10b981', // Jun - Emerald
+    '#06b6d4', // Jul - Cyan
+    '#0ea5e9', // Agu - Sky
+    '#3b82f6', // Sep - Blue
+    '#6366f1', // Okt - Indigo
+    '#8b5cf6', // Nov - Violet
+    '#ec4899', // Des - Pink
 ];
 
 const DEFAULT_STATS = {
@@ -19,22 +41,11 @@ const DEFAULT_STATS = {
     passedCount: 109,
     failedCount: 19,
     avgScore: 91.4,
-    barCategories: [
-        ['Operator', '01'],
-        ['Operator', '02'],
-        ['Operator', '03'],
-        'Operator 04',
-        ['Operator', '05'],
-        ['Operator', '06'],
-        ['Operator', '07'],
-        ['Operator', '08'],
-    ],
-    barValues: [21, 22, 10, 28, 16, 21, 13, 30],
-    pieLabels: ['Solder Bridge', 'Tombstone', 'Missing', 'Shift', 'Email'],
-    pieValues: [42, 23, 15, 12, 8],
+    monthlyAvgScores: [82, 85, 78, 88, 91, 86, 79, 90, 93, 89, 92, 94],
+    monthlyEmployees: [14, 18, 12, 22, 26, 19, 15, 24, 28, 21, 25, 30],
 };
 
-function ApexChartBox({ options, height = 350 }) {
+function ApexChartBox({ options, height = 340 }) {
     const containerRef = useRef(null);
 
     useEffect(() => {
@@ -78,275 +89,254 @@ export default function DashboardHome({
         onNavigate?.('Kerjakan Test');
     };
 
-    const kpiCards = [
+    const cards = [
         {
-            title: 'TOTAL SESI TEST',
-            subtitle: 'Akumulasi latihan & evaluasi',
+            title: 'Total Soal',
             value: data.totalTests,
-            unit: 'Sesi',
-            badge: `Pass ${passRate}%`,
-            footerLeft: `Lulus ${data.passedCount}`,
-            footerRight: `NG ${data.failedCount}`,
-            icon: 'bi-clipboard-check',
-            gradient: 'linear-gradient(135deg, #fb7185 0%, #f43f5e 55%, #e11d48 100%)',
-            shadow: '0 10px 22px rgba(225, 29, 72, 0.22)',
+            actionLabel: 'Mulai Test',
+            icon: 'bi-journal-check',
+            color: '#0d6efd',
             onClick: handleGoTest,
         },
         {
-            title: 'TINGKAT KELULUSAN',
-            subtitle: 'Rasio verifikasi sesuai standar',
-            value: `${passRate}%`,
-            unit: 'OK',
-            badge: 'Realtime',
-            footerLeft: 'Target 90%',
-            footerRight: `${data.passedCount} Operator`,
-            icon: 'bi-patch-check',
-            gradient: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 55%, #2563eb 100%)',
-            shadow: '0 10px 22px rgba(37, 99, 235, 0.22)',
-            onClick: null,
-        },
-        {
-            title: 'RATA-RATA NILAI',
-            subtitle: 'Evaluasi IPC-A-610 AOI',
+            title: 'Rata-rata Nilai',
             value: `${data.avgScore}%`,
-            unit: 'Skor',
-            badge: 'Audit',
-            footerLeft: '50 Soal / Sesi',
-            footerRight: '2 Poin / Soal',
-            icon: 'bi-graph-up-arrow',
-            gradient: 'linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%)',
-            shadow: '0 10px 22px rgba(5, 150, 105, 0.22)',
-            onClick: null,
+            actionLabel: 'Lihat Hasil',
+            icon: 'bi-award',
+            color: '#f59e0b',
+            onClick: () => onNavigate?.('Hasil Test'),
         },
         {
-            title: 'PERLU REVISI',
-            subtitle: 'Antrian review ulang defect',
+            title: '',
+            value: `${passRate}%`,
+            actionLabel: 'Riwayat Test',
+            icon: 'bi-patch-check',
+            color: '#10b981',
+            onClick: () => onNavigate?.('History Test'),
+        },
+        {
+            title: '',
             value: data.failedCount,
-            unit: 'NG',
-            badge: 'Action Required',
-            footerLeft: 'Cek 2D / 3D',
-            footerRight: 'Re-test',
-            icon: 'bi-exclamation-triangle',
-            gradient: 'linear-gradient(135deg, #a78bfa 0%, #8b5cf6 55%, #7c3aed 100%)',
-            shadow: '0 10px 22px rgba(124, 58, 237, 0.22)',
-            onClick: null,
+            actionLabel: 'Bank Soal',
+            icon: 'bi-exclamation-circle',
+            color: '#ef4444',
+            onClick: () => onNavigate?.('Bank Soal'),
         },
     ];
 
-    const barOptions = useMemo(
+    const monthlyChartOptions = useMemo(
         () => ({
             series: [
                 {
-                    name: 'Deals closed',
-                    data: data.barValues,
+                    name: 'Rata-rata Nilai',
+                    data: data.monthlyAvgScores,
                 },
             ],
             chart: {
-                height: 350,
                 type: 'bar',
+                height: 340,
                 fontFamily: THEME_FONT,
                 toolbar: { show: false },
             },
             colors: BAR_COLORS,
-            title: {
-                text: 'Deals Closed by Sales Rep',
-                align: 'left',
-                style: {
-                    fontFamily: THEME_FONT,
-                    fontWeight: 700,
-                    color: '#0f172a',
-                },
-            },
             plotOptions: {
                 bar: {
-                    columnWidth: '45%',
+                    horizontal: false,
+                    columnWidth: '58%',
+                    borderRadius: 4,
+                    borderRadiusApplication: 'end',
                     distributed: true,
                 },
             },
             dataLabels: {
                 enabled: false,
             },
-            legend: {
-                show: false,
-            },
-            yaxis: {
-                title: {
-                    text: 'Deals closed',
-                    style: { fontFamily: THEME_FONT, color: '#0f172a' },
-                },
-                labels: { style: { colors: '#0f172a', fontSize: '12px' } },
+            stroke: {
+                show: true,
+                width: 2,
+                colors: ['transparent'],
             },
             xaxis: {
-                categories: data.barCategories,
+                categories: MONTHS,
                 labels: {
-                    style: {
-                        colors: BAR_COLORS,
-                        fontSize: '12px',
+                    style: { colors: '#0f172a', fontSize: '12px' },
+                },
+                axisBorder: { color: '#dbe2ef' },
+                axisTicks: { color: '#dbe2ef' },
+            },
+            yaxis: {
+                min: 0,
+                max: 100,
+                tickAmount: 5,
+                title: {
+                    text: 'Nilai Rata-rata',
+                    style: { color: '#0f172a', fontWeight: 600, fontSize: '12px' },
+                },
+                labels: {
+                    style: { colors: '#0f172a', fontSize: '12px' },
+                },
+            },
+            annotations: {
+                yaxis: [
+                    {
+                        y: TARGET_SCORE,
+                        borderColor: '#f97316',
+                        strokeDashArray: 0,
+                        borderWidth: 3,
+                        label: {
+                            borderColor: '#f97316',
+                            style: {
+                                color: '#ffffff',
+                                background: '#f97316',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                            },
+                            text: 'Target Min 80',
+                        },
                     },
-                },
+                ],
             },
-            grid: { borderColor: '#e2e8f0', strokeDashArray: 4 },
-            tooltip: { theme: 'light' },
-        }),
-        [data.barCategories, data.barValues]
-    );
-
-    const pieOptions = useMemo(
-        () => ({
-            series: data.pieValues,
-            chart: {
-                height: 350,
-                type: 'pie',
-                fontFamily: THEME_FONT,
-            },
-            labels: data.pieLabels,
-            title: {
-                text: 'Website Traffic by Source',
-                align: 'center',
-                style: {
-                    fontFamily: THEME_FONT,
-                    fontWeight: 700,
-                    color: '#0f172a',
-                },
+            grid: {
+                borderColor: '#e2e8f0',
+                strokeDashArray: 4,
             },
             legend: {
                 show: false,
             },
-            plotOptions: {
-                pie: {
-                    dataLabels: {
-                        external: {
-                            show: true,
-                        },
-                    },
+            fill: {
+                opacity: 1,
+            },
+            tooltip: {
+                theme: 'light',
+                y: {
+                    formatter: (val) => `${val}`,
                 },
             },
-            responsive: [
-                {
-                    breakpoint: 480,
-                    options: {
-                        chart: {
-                            height: 300,
-                        },
-                    },
-                },
-            ],
-            tooltip: { theme: 'light' },
         }),
-        [data.pieLabels, data.pieValues]
+        [data.monthlyAvgScores]
+    );
+
+    const employeePieOptions = useMemo(
+        () => ({
+            series: data.monthlyEmployees,
+            chart: {
+                type: 'pie',
+                height: 340,
+                fontFamily: THEME_FONT,
+            },
+            labels: MONTHS,
+            colors: RAINBOW_COLORS,
+            stroke: {
+                width: 2,
+                colors: ['#ffffff'],
+            },
+            dataLabels: {
+                enabled: true,
+                formatter: (val) => `${Math.round(val)}%`,
+                style: {
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    colors: ['#ffffff'],
+                },
+            },
+            legend: {
+                position: 'bottom',
+                fontSize: '12px',
+                labels: { colors: '#0f172a' },
+            },
+            tooltip: {
+                theme: 'light',
+                y: {
+                    formatter: (val) => `${val} karyawan`,
+                },
+            },
+        }),
+        [data.monthlyEmployees]
     );
 
     return (
         <div style={{ fontFamily: THEME_FONT, color: '#0f172a' }}>
-            {/* Gradient KPI Cards */}
+            {/* 4 Kartu KPI */}
             <div className="row g-3 mb-3">
-                {kpiCards.map((card) => (
+                {cards.map((card) => (
                     <div key={card.title} className="col-12 col-sm-6 col-xl-3">
                         <div
-                            role={card.onClick ? 'button' : undefined}
-                            tabIndex={card.onClick ? 0 : undefined}
-                            onClick={card.onClick || undefined}
+                            role="button"
+                            tabIndex={0}
+                            onClick={card.onClick}
                             onKeyDown={(e) => {
-                                if (card.onClick && (e.key === 'Enter' || e.key === ' ')) {
+                                if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    card.onClick();
+                                    card.onClick?.();
                                 }
                             }}
-                            className="h-100 rounded-4 p-4 text-white position-relative overflow-hidden d-flex flex-column justify-content-between"
+                            className="h-100 rounded-3 text-white d-flex flex-column justify-content-between overflow-hidden"
                             style={{
-                                background: card.gradient,
-                                boxShadow: card.shadow,
-                                minHeight: '168px',
-                                cursor: card.onClick ? 'pointer' : 'default',
+                                backgroundColor: card.color,
+                                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                                cursor: 'pointer',
+                                minHeight: '150px',
                             }}
                         >
-                            <div
-                                className="position-absolute rounded-circle"
-                                style={{
-                                    width: '130px',
-                                    height: '130px',
-                                    top: '-38px',
-                                    right: '-28px',
-                                    background: 'rgba(255, 255, 255, 0.14)',
-                                    pointerEvents: 'none',
-                                }}
-                            />
-
-                            <div className="d-flex justify-content-between align-items-start gap-2 position-relative">
-                                <div>
+                            <div className="p-4 pb-3 d-flex justify-content-between align-items-center gap-3">
+                                <div className="min-w-0">
                                     <div
-                                        className="fw-bold text-uppercase"
-                                        style={{ fontSize: '0.82rem', letterSpacing: '0.05em' }}
+                                        className="fw-semibold mb-1"
+                                        style={{ fontSize: '0.9rem', opacity: 0.96 }}
                                     >
                                         {card.title}
                                     </div>
-                                    <div style={{ fontSize: '0.78rem', opacity: 0.9 }}>
-                                        {card.subtitle}
+                                    <div
+                                        className="fw-bold"
+                                        style={{ fontSize: '1.9rem', lineHeight: 1.1 }}
+                                    >
+                                        {card.value}
                                     </div>
                                 </div>
 
-                                <div
-                                    className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                    style={{
-                                        width: '40px',
-                                        height: '40px',
-                                        backgroundColor: 'rgba(255, 255, 255, 0.22)',
-                                        border: '1px solid rgba(255, 255, 255, 0.28)',
-                                    }}
-                                >
-                                    <i className={`bi ${card.icon} fs-5 text-white`} />
-                                </div>
-                            </div>
-
-                            <div className="d-flex justify-content-between align-items-baseline gap-2 my-3 position-relative">
-                                <div className="d-flex align-items-baseline gap-2">
-                                    <span
-                                        className="fw-bold"
-                                        style={{ fontSize: '2rem', lineHeight: 1 }}
-                                    >
-                                        {card.value}
-                                    </span>
-                                    <span style={{ fontSize: '0.9rem', opacity: 0.92 }}>
-                                        {card.unit}
-                                    </span>
-                                </div>
-
-                                <span
-                                    className="rounded-pill px-2 py-1 fw-semibold"
-                                    style={{
-                                        fontSize: '0.72rem',
-                                        backgroundColor: 'rgba(15, 23, 42, 0.24)',
-                                        backdropFilter: 'blur(4px)',
-                                    }}
-                                >
-                                    {card.badge}
-                                </span>
+                                <i
+                                    className={`bi ${card.icon} flex-shrink-0`}
+                                    style={{ fontSize: '2.25rem', opacity: 0.72 }}
+                                />
                             </div>
 
                             <div
-                                className="d-flex justify-content-between align-items-center position-relative"
-                                style={{ fontSize: '0.8rem', opacity: 0.95 }}
+                                className="mx-4 py-2 d-flex justify-content-between align-items-center"
+                                style={{
+                                    borderTop: '1px solid rgba(255, 255, 255, 0.28)',
+                                    fontSize: '0.86rem',
+                                }}
                             >
-                                <span>{card.footerLeft}</span>
-                                <span>{card.footerRight}</span>
+                                <span className="fw-medium">{card.actionLabel}</span>
+                                <i className="bi bi-chevron-right" />
                             </div>
                         </div>
                     </div>
                 ))}
             </div>
 
-            {/* 2 Charts Grid */}
+            {/* Grid 2 Chart: Kiri Bar Gradasi Biru-Teal + Target Oren Solid, Kanan Pie Chart Rainbow */}
             <div className="row g-3">
                 <div className="col-12 col-lg-7">
                     <div
                         className="h-100 rounded-3 bg-white p-4"
                         style={{
-                            border: '1px solid #dbe2ef',
-                            borderLeft: '4px solid #012970',
-                            boxShadow: '0 4px 14px rgba(1, 41, 112, 0.04)',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
                         }}
                     >
-                        <ApexChartBox options={barOptions} height={350} />
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
+                                    Rata-rata Nilai 
+                                </h5>
+                                <small className="text-secondary">
+                                    Perbandingan nilai rata-rata karyawan
+                                </small>
+                            </div>
+                        </div>
+
+                        <ApexChartBox options={monthlyChartOptions} height={340} />
                     </div>
                 </div>
 
@@ -354,12 +344,22 @@ export default function DashboardHome({
                     <div
                         className="h-100 rounded-3 bg-white p-4"
                         style={{
-                            border: '1px solid #dbe2ef',
-                            borderLeft: '4px solid #012970',
-                            boxShadow: '0 4px 14px rgba(1, 41, 112, 0.04)',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
                         }}
                     >
-                        <ApexChartBox options={pieOptions} height={350} />
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
+                                    Persentase penyelesaian
+                                </h5>
+                                <small className="text-secondary">
+                                    Total karyawan yang mengerjakan
+                                </small>
+                            </div>
+                        </div>
+
+                        <ApexChartBox options={employeePieOptions} height={340} />
                     </div>
                 </div>
             </div>
