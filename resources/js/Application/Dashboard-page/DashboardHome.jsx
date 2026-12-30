@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ApexCharts from 'apexcharts';
 
 const THEME_FONT = 'inherit';
@@ -36,6 +36,21 @@ const RAINBOW_COLORS = [
     '#ec4899', // Des - Pink
 ];
 
+const DEFAULT_HISTORY = [
+    { id: 1, nik: '24096065', nama: 'Rizky Pratama', nilai: 96, status: 'PASSED', date: '2026-12-29' },
+    { id: 2, nik: '24096112', nama: 'Nadia Putri', nilai: 90, status: 'PASSED', date: '2026-12-29' },
+    { id: 3, nik: '24096188', nama: 'Bima Saputra', nilai: 72, status: 'REVISION', date: '2026-12-28' },
+    { id: 4, nik: '24096204', nama: 'Siti Rahmawati', nilai: 88, status: 'PASSED', date: '2026-12-27' },
+    { id: 5, nik: '24096255', nama: 'Dimas Nugroho', nilai: 76, status: 'REVISION', date: '2026-12-26' },
+    { id: 6, nik: '24096281', nama: 'Fajar Hidayat', nilai: 94, status: 'PASSED', date: '2026-12-25' },
+    { id: 7, nik: '24096309', nama: 'Aulia Zahra', nilai: 84, status: 'PASSED', date: '2026-12-24' },
+    { id: 8, nik: '24096342', nama: 'Hendra Wijaya', nilai: 68, status: 'REVISION', date: '2026-12-23' },
+    { id: 9, nik: '24096377', nama: 'Dewi Lestari', nilai: 92, status: 'PASSED', date: '2026-12-22' },
+    { id: 10, nik: '24096401', nama: 'Agus Setiawan', nilai: 79, status: 'REVISION', date: '2026-12-21' },
+    { id: 11, nik: '24096438', nama: 'Putri Maharani', nilai: 97, status: 'PASSED', date: '2026-12-20' },
+    { id: 12, nik: '24096490', nama: 'Yusuf Maulana', nilai: 86, status: 'PASSED', date: '2026-12-19' },
+];
+
 const DEFAULT_STATS = {
     totalTests: 128,
     passedCount: 109,
@@ -43,6 +58,7 @@ const DEFAULT_STATS = {
     avgScore: 91.4,
     monthlyAvgScores: [82, 85, 78, 88, 91, 86, 79, 90, 93, 89, 92, 94],
     monthlyEmployees: [14, 18, 12, 22, 26, 19, 15, 24, 28, 21, 25, 30],
+    history: DEFAULT_HISTORY,
 };
 
 function ApexChartBox({ options, height = 340 }) {
@@ -72,12 +88,47 @@ function ApexChartBox({ options, height = 340 }) {
     );
 }
 
+function SortArrows({ active, direction }) {
+    return (
+        <span
+            className="d-inline-flex flex-column ms-2"
+            style={{ lineHeight: 0.65, fontSize: '0.62rem', color: '#94a3b8' }}
+        >
+            <i
+                className="bi bi-caret-up-fill"
+                style={{ color: active && direction === 'asc' ? '#012970' : '#cbd5e1' }}
+            />
+            <i
+                className="bi bi-caret-down-fill"
+                style={{ color: active && direction === 'desc' ? '#012970' : '#cbd5e1' }}
+            />
+        </span>
+    );
+}
+
 export default function DashboardHome({
     stats = DEFAULT_STATS,
     onNavigate,
     onStartTest,
 }) {
     const data = { ...DEFAULT_STATS, ...stats };
+    const initialHistory = useMemo(
+        () => (Array.isArray(data.history) ? data.history : DEFAULT_HISTORY),
+        [data.history]
+    );
+
+    const [rows, setRows] = useState(initialHistory);
+    const [search, setSearch] = useState('');
+    const [pageSize, setPageSize] = useState(10);
+    const [page, setPage] = useState(1);
+    const [sortKey, setSortKey] = useState('id');
+    const [sortDir, setSortDir] = useState('asc');
+
+    useEffect(() => {
+        setRows(initialHistory);
+        setPage(1);
+    }, [initialHistory]);
+
     const passRate =
         data.totalTests > 0 ? Math.round((data.passedCount / data.totalTests) * 100) : 0;
 
@@ -107,7 +158,7 @@ export default function DashboardHome({
             onClick: () => onNavigate?.('Hasil Test'),
         },
         {
-            title: '',
+            title: 'Passed',
             value: `${passRate}%`,
             actionLabel: 'Riwayat Test',
             icon: 'bi-patch-check',
@@ -115,7 +166,7 @@ export default function DashboardHome({
             onClick: () => onNavigate?.('History Test'),
         },
         {
-            title: '',
+            title: 'Remedial',
             value: data.failedCount,
             actionLabel: 'Bank Soal',
             icon: 'bi-exclamation-circle',
@@ -180,14 +231,14 @@ export default function DashboardHome({
                 yaxis: [
                     {
                         y: TARGET_SCORE,
-                        borderColor: '#f97316',
+                        borderColor: '#FF0000',
                         strokeDashArray: 0,
                         borderWidth: 3,
                         label: {
-                            borderColor: '#f97316',
+                            borderColor: '#FF0000',
                             style: {
                                 color: '#ffffff',
-                                background: '#f97316',
+                                background: '#FF0000',
                                 fontSize: '11px',
                                 fontWeight: 600,
                             },
@@ -254,6 +305,55 @@ export default function DashboardHome({
         [data.monthlyEmployees]
     );
 
+    const filteredAndSorted = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        const filtered = q
+            ? rows.filter((r) =>
+                  [r.id, r.nik, r.nama, r.nilai, r.status, r.date]
+                      .some((v) => String(v ?? '').toLowerCase().includes(q))
+              )
+            : rows;
+
+        return [...filtered].sort((a, b) => {
+            const av = a[sortKey];
+            const bv = b[sortKey];
+            if (typeof av === 'number' && typeof bv === 'number') {
+                return sortDir === 'asc' ? av - bv : bv - av;
+            }
+            const cmp = String(av ?? '').localeCompare(String(bv ?? ''), 'id', { numeric: true });
+            return sortDir === 'asc' ? cmp : -cmp;
+        });
+    }, [rows, search, sortKey, sortDir]);
+
+    const totalEntries = filteredAndSorted.length;
+    const totalPages = Math.max(1, Math.ceil(totalEntries / pageSize));
+    const currentPage = Math.min(page, totalPages);
+    const startIdx = (currentPage - 1) * pageSize;
+    const pagedRows = filteredAndSorted.slice(startIdx, startIdx + pageSize);
+
+    const handleSort = (key) => {
+        if (sortKey === key) {
+            setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+        } else {
+            setSortKey(key);
+            setSortDir('asc');
+        }
+        setPage(1);
+    };
+
+    const handleDeleteRow = (id) => {
+        setRows((prev) => prev.filter((item) => item.id !== id));
+    };
+
+    const columns = [
+        { key: 'id', label: 'id' },
+        { key: 'nik', label: 'nik' },
+        { key: 'nama', label: 'nama' },
+        { key: 'nilai', label: 'nilai' },
+        { key: 'status', label: 'status' },
+        { key: 'date', label: 'date' },
+    ];
+
     return (
         <div style={{ fontFamily: THEME_FONT, color: '#0f172a' }}>
             {/* 4 Kartu KPI */}
@@ -316,7 +416,7 @@ export default function DashboardHome({
             </div>
 
             {/* Grid 2 Chart: Kiri Bar Gradasi Biru-Teal + Target Oren Solid, Kanan Pie Chart Rainbow */}
-            <div className="row g-3">
+            <div className="row g-3 mb-3">
                 <div className="col-12 col-lg-7">
                     <div
                         className="h-100 rounded-3 bg-white p-4"
@@ -328,7 +428,7 @@ export default function DashboardHome({
                         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <div>
                                 <h5 className="fw-bold mb-0" style={{ color: '#0f172a' }}>
-                                    Rata-rata Nilai 
+                                    Rata-rata Nilai
                                 </h5>
                                 <small className="text-secondary">
                                     Perbandingan nilai rata-rata karyawan
@@ -360,6 +460,226 @@ export default function DashboardHome({
                         </div>
 
                         <ApexChartBox options={employeePieOptions} height={340} />
+                    </div>
+                </div>
+            </div>
+
+            {/* SB Admin Pro Extended DataTables */}
+            <div
+                className="rounded-3 bg-white overflow-hidden"
+                style={{
+                    border: '1px solid #e2e8f0',
+                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
+                }}
+            >
+                <div
+                    className="px-4 py-3 fw-semibold"
+                    style={{
+                        color: '#012970',
+                        borderBottom: '1px solid #e2e8f0',
+                        fontSize: '1rem',
+                    }}
+                >
+                    History Test Karyawan
+                </div>
+
+                <div className="p-4">
+                    {/* Controls: entries per page & search */}
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                        <div className="d-flex align-items-center gap-2 text-secondary" style={{ fontSize: '0.9rem' }}>
+                            <select
+                                className="form-select form-select-sm"
+                                style={{ width: '76px', borderColor: '#cbd5e1' }}
+                                value={pageSize}
+                                onChange={(e) => {
+                                    setPageSize(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                aria-label="Entries per page"
+                            >
+                                <option value={5}>5</option>
+                                <option value={10}>10</option>
+                                <option value={25}>25</option>
+                                <option value={50}>50</option>
+                            </select>
+                            <span>entries per page</span>
+                        </div>
+
+                        <div style={{ width: '220px', maxWidth: '100%' }}>
+                            <input
+                                type="search"
+                                className="form-control form-control-sm"
+                                placeholder="Search..."
+                                value={search}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setPage(1);
+                                }}
+                                style={{ borderColor: '#cbd5e1' }}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="table-responsive">
+                        <table
+                            className="table mb-0 align-middle"
+                            style={{
+                                border: '1px solid #e2e8f0',
+                                fontSize: '0.9rem',
+                                color: '#334155',
+                            }}
+                        >
+                            <thead>
+                                <tr style={{ backgroundColor: '#ffffff', borderBottom: '2px solid #cbd5e1' }}>
+                                    {columns.map((col) => (
+                                        <th
+                                            key={col.key}
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => handleSort(col.key)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleSort(col.key);
+                                                }
+                                            }}
+                                            className="py-3 px-3 fw-semibold user-select-none"
+                                            style={{
+                                                borderRight: '1px solid #e2e8f0',
+                                                color: '#1e293b',
+                                                cursor: 'pointer',
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                        >
+                                            <span className="d-inline-flex align-items-center">
+                                                {col.label}
+                                                <SortArrows active={sortKey === col.key} direction={sortDir} />
+                                            </span>
+                                        </th>
+                                    ))}
+                                    <th
+                                        className="py-3 px-3 fw-semibold text-nowrap"
+                                        style={{ color: '#1e293b', width: '110px' }}
+                                    >
+                                        actions
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {pagedRows.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="text-center py-4 text-secondary">
+                                            Tidak ada data yang cocok.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    pagedRows.map((row) => {
+                                        const isPassed = String(row.status).toUpperCase() === 'PASSED';
+                                        return (
+                                            <tr
+                                                key={row.id}
+                                                style={{ borderBottom: '1px solid #e2e8f0' }}
+                                            >
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    {row.id}
+                                                </td>
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    {row.nik}
+                                                </td>
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    {row.nama}
+                                                </td>
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    {row.nilai}
+                                                </td>
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    <span
+                                                        className="badge rounded-pill px-2 py-1"
+                                                        style={{
+                                                            backgroundColor: isPassed ? '#2563eb' : '#f59e0b',
+                                                            color: '#ffffff',
+                                                            fontSize: '0.75rem',
+                                                            fontWeight: 600,
+                                                        }}
+                                                    >
+                                                        {isPassed ? 'PASSED' : 'REVISION'}
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-3" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                    {row.date}
+                                                </td>
+                                                <td className="py-3 px-3">
+                                                    <div className="d-flex align-items-center gap-3 text-secondary">
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-link p-0 text-secondary"
+                                                            title="Detail"
+                                                            onClick={() => onNavigate?.('History Test')}
+                                                        >
+                                                            <i className="bi bi-three-dots-vertical" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-link p-0 text-secondary"
+                                                            title="Hapus"
+                                                            onClick={() => handleDeleteRow(row.id)}
+                                                        >
+                                                            <i className="bi bi-trash" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Footer: Showing X to Y of Z entries + Pagination */}
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+                        <div className="text-secondary" style={{ fontSize: '0.9rem' }}>
+                            Showing {totalEntries === 0 ? 0 : startIdx + 1} to{' '}
+                            {Math.min(startIdx + pageSize, totalEntries)} of {totalEntries} entries
+                        </div>
+
+                        <nav aria-label="Pagination">
+                            <ul className="pagination pagination-sm mb-0">
+                                <li className={`page-item ${currentPage <= 1 ? 'disabled' : ''}`}>
+                                    <button
+                                        type="button"
+                                        className="page-link"
+                                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    >
+                                        &lsaquo;
+                                    </button>
+                                </li>
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                                    <li
+                                        key={num}
+                                        className={`page-item ${num === currentPage ? 'active' : ''}`}
+                                    >
+                                        <button
+                                            type="button"
+                                            className="page-link"
+                                            onClick={() => setPage(num)}
+                                        >
+                                            {num}
+                                        </button>
+                                    </li>
+                                ))}
+                                <li className={`page-item ${currentPage >= totalPages ? 'disabled' : ''}`}>
+                                    <button
+                                        type="button"
+                                        className="page-link"
+                                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    >
+                                        &rsaquo;
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
             </div>
